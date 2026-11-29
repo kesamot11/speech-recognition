@@ -1,0 +1,10 @@
+# Installed on Colab on top of its preinstalled torch / numpy (reinstalling those
+# breaks the Colab image). `python -m asr.smoke` prints the torch/numpy versions
+# you actually got. All pins also install on Python 3.9+.
+transformers==4.57.6
+accelerate==1.10.1
+datasets==4.5.0
+librosa==0.11.0
+soundfile==0.13.1
+# pyctcdecode==0.5.0 pins numpy<2 (would downgrade Colab's numpy): installed with --no-deps in step 6.
+# kenlm is built from source in step 5 (needs the lmplz binary, not just the pip module).

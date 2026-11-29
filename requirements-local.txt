@@ -1,0 +1,3 @@
+# Laptop: only what the unit tests for your decoders / WER need (no GPU, no torch).
+numpy==2.0.2
+pytest==8.4.2
