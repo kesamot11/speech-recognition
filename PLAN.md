@@ -9,7 +9,7 @@ characters, my own decoders (greedy, prefix beam search + n-gram LM), my own WER
 |---|------|----|--------|
 | 0 | Repo, Colab notebook, smoke test | | done |
 | 1 | Data (Libri-light 10 h, dev-clean, test-clean); text normalisation + character vocab with blank | normalise, vocab, encode/decode | done |
-| 2 | WER: edit distance DP, S/D/I counts + backtrace | all | |
+| 2 | WER: edit distance DP, S/D/I counts + backtrace | all | done |
 | 3 | Baseline: pretrained `wav2vec2-base-960h` + my greedy decoder → WER on dev-clean | greedy CTC decoding | |
 | 4 | Fine-tune `wav2vec2-base` with CTC; log loss; print per-frame argmax before/after collapse | CTC labels/lengths; CTC forward algorithm (α-recursion) vs `torch` ctc_loss | |
 | 5 | Train a 3/4-gram KenLM on LibriSpeech LM text | | |
