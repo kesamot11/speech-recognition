@@ -1,0 +1,19 @@
+# Plan
+
+English ASR for EE-554: pretrained SSL model (wav2vec 2.0) fine-tuned with CTC on
+characters, my own decoders (greedy, prefix beam search + n-gram LM), my own WER.
+
+**Me** = I write it from a skeleton with TODOs + tests. **Plumbing** = provided.
+
+| # | Step | Me | Status |
+|---|------|----|--------|
+| 0 | Repo, Colab notebook, smoke test | | done |
+| 1 | Data (Libri-light 10 h, dev-clean, test-clean); text normalisation + character vocab with blank | normalise, vocab, encode/decode | in progress |
+| 2 | WER: edit distance DP, S/D/I counts + backtrace | all | |
+| 3 | Baseline: pretrained `wav2vec2-base-960h` + my greedy decoder → WER on dev-clean | greedy CTC decoding | |
+| 4 | Fine-tune `wav2vec2-base` with CTC; log loss; print per-frame argmax before/after collapse | CTC labels/lengths; CTC forward algorithm (α-recursion) vs `torch` ctc_loss | |
+| 5 | Train a 3/4-gram KenLM on LibriSpeech LM text | | |
+| 6 | CTC prefix beam search + LM (alpha, beta), check against pyctcdecode | all | |
+| 7 | Experiments: greedy vs beam vs beam+LM; sweep alpha, beta, beam width; own recordings | | |
+| 8 | README: results + what each knob does (exam revision) | | |
+| 9 | Demo + CV polish: Gradio app on HF Spaces, CI tests badge, model on HF Hub | | |
