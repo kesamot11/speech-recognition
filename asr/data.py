@@ -27,8 +27,10 @@ DATA = Path("/content/data")  # extracted files: local disk (Drive is slow for m
 
 def download(name, cache=CACHE, data=DATA):
     """Fetch the archive once into `cache`, extract it into data/<name>. Returns that dir."""
-    cache.mkdir(parents=True, exist_ok=True)
     archive, out = cache / f"{name}.tgz", data / name
+    if (out / ".done").exists():
+        return out
+    cache.mkdir(parents=True, exist_ok=True)
     if not archive.exists():
         part = archive.with_suffix(".part")  # a disconnect mid-download leaves only the .part
         subprocess.run(["curl", "-L", "--fail", "-#", "-o", str(part), SPLITS[name]], check=True)
