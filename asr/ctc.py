@@ -167,8 +167,25 @@ def ctc_forward(log_probs, labels, blank=0):
 
     log_probs: (T, V) log posteriors. labels: list of ids (no blanks).
     """
-    # TODO
-    raise NotImplementedError
+    z = []
+    for l in labels:
+      z.append(blank)
+      z.append(l)
+    z.append(blank)
+    T = len(log_probs)
+    S = len(z)
+    alpha = np.full((T, S), -np.inf)
+    alpha[0, 0] = log_probs[0, z[0]]
+    if S > 1:
+      alpha[0, 1] = log_probs[0, z[1]]
+    for t in range(1, T):
+      for s in range(S):
+        a = alpha[t-1, s]
+        if s > 0 and z[s] != z[s-1]: a = np.logaddexp(a, alpha[t-1, s-1])
+        if s > 1 and z[s] != blank and z[s] != z[s-2]: a = np.logaddexp(a, alpha[t-1, s-2])
+        alpha[t, s] = a + log_probs[t, z[s]]
+    if S == 1: return -alpha[T-1, 0]
+    return -np.logaddexp(alpha[T-1, S-1], alpha[T-1, S-2])
 
 
 # ---------------------------------------------------------------------------

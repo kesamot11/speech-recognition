@@ -11,7 +11,7 @@ characters, my own decoders (greedy, prefix beam search + n-gram LM), my own WER
 | 1 | Data (Libri-light 10 h, dev-clean, test-clean); text normalisation + character vocab with blank | normalise, vocab, encode/decode | done |
 | 2 | WER: edit distance DP, S/D/I counts + backtrace | all | done |
 | 3 | Baseline: pretrained `wav2vec2-base-960h` + my greedy decoder → WER on dev-clean | greedy CTC decoding | done: 3.17% WER dev-clean |
-| 4 | Fine-tune `wav2vec2-base` with CTC; log loss; print per-frame argmax before/after collapse | CTC labels/lengths; CTC forward algorithm (α-recursion) vs `torch` ctc_loss | |
+| 4 | Fine-tune `wav2vec2-base` with CTC; log loss; print per-frame argmax before/after collapse | CTC labels/lengths; CTC forward algorithm (α-recursion) vs `torch` ctc_loss | done: 11.56% WER dev-clean (greedy, 4000 steps, 38 min on T4) |
 | 5 | Train a 3/4-gram KenLM on LibriSpeech LM text | | |
 | 6 | CTC prefix beam search + LM (alpha, beta), check against pyctcdecode | all | |
 | 7 | Experiments: greedy vs beam vs beam+LM; sweep alpha, beta, beam width; own recordings | | |

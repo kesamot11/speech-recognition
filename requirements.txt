@@ -8,4 +8,4 @@ datasets==4.5.0
 librosa==0.11.0
 soundfile==0.13.1
 # pyctcdecode==0.5.0 pins numpy<2 (would downgrade Colab's numpy): installed with --no-deps in step 6.
-# kenlm is built from source in step 5 (needs the lmplz binary, not just the pip module).
+# kenlm is built from source in step 5, pinned to commit 4cb443e (needs the lmplz binary, not just the pip module).
