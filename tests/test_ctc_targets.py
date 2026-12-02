@@ -7,7 +7,7 @@ from asr.ctc import min_frames, num_frames, pad_labels
 @pytest.mark.parametrize("samples, frames", [
     (16000, 49),      # 1 s -> 49 frames (~20 ms each)
     (32000, 99),
-    (93680, 292),     # the first dev-clean utterance: 5.9 s, T=292 in step 3
+    (93680, 292),     # the first dev-clean utterance: 5.9 s, T=292 frames
     (400, 1),         # 25 ms = receptive field of one frame
     (399, 0),
     (0, 0),

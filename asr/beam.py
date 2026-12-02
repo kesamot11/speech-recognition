@@ -1,8 +1,7 @@
-"""Step 6 (YOU): CTC prefix beam search + a word n-gram LM (shallow fusion).
+"""CTC prefix beam search + a word n-gram LM (shallow fusion).
 
-THE IDEA
 - Greedy follows the single best *path*. But P(text) is the SUM over all paths that
-  collapse to that text (your step-4 forward algorithm). Prefix beam search keeps
+  collapse to that text (asr.ctc.ctc_forward). Prefix beam search keeps
   the `beam_width` most probable *prefixes* (texts so far, e.g. "the ca") and, frame
   by frame, sums the probability of all paths that lead to each of them.
 - For every prefix it keeps TWO numbers (natural log):
@@ -11,7 +10,7 @@ THE IDEA
   Why two: the collapse rule. Next frame says "a", prefix is "ca":
       path ...a + a  -> merged, still "ca"
       path ..._ + a  -> "caa"
-  They are the last two groups of your step-4 alpha table for that prefix:
+  They are the last two groups of ctc_forward's alpha table for that prefix:
   p_nb = alpha[t, S-2] (last label), p_b = alpha[t, S-1] (final blank).
 - One frame = for every prefix and every symbol c, send the prefix's probability
   times P(c | frame t) to the prefix it becomes. "times" = + in log space, and when
@@ -24,11 +23,8 @@ THE IDEA
 - At the end the last word has no "|" after it: it gets its LM term then, and every
   hypothesis gets the end-of-sentence term P_LM("</s>" | all its words).
 - Pruning: after every frame keep only the beam_width best prefixes, by
-  logaddexp(p_b, p_nb). And only symbols with log P > TOKEN_MIN_LOGP are tried
-  (already done for you): most frames have 1-2 such symbols, so it's fast.
-
-Run the tests:  pytest tests/test_beam.py -v       (one piece at a time: -k step, -k prune, ...)
-Hints: at the bottom of this file. Read them only if you are stuck.
+  logaddexp(p_b, p_nb). And only symbols with log P > TOKEN_MIN_LOGP are tried:
+  most frames have 1-2 such symbols, so it's fast.
 """
 import numpy as np
 
@@ -51,7 +47,7 @@ def _add(beams, prefix, k, logp):
 
 
 # ===========================================================================
-# Piece 1: one frame.
+# One frame.
 # ===========================================================================
 
 def beam_step(beams, lp_t, vocab, blank=0, bonus=no_lm, symbols=None):
@@ -87,7 +83,7 @@ def beam_step(beams, lp_t, vocab, blank=0, bonus=no_lm, symbols=None):
     return {prefix: tuple(p) for prefix, p in new.items()}
 
 # ===========================================================================
-# Piece 2: keep the best.
+# Pruning: keep the best.
 # ===========================================================================
 
 def prune(beams, beam_width):
@@ -98,7 +94,7 @@ def prune(beams, beam_width):
 
 
 # ===========================================================================
-# Piece 3: the whole search.
+# The whole search.
 # ===========================================================================
 
 def prefix_beam_search(log_probs, vocab, beam_width=16, bonus=no_lm, blank=0, token_min_logp=TOKEN_MIN_LOGP):
@@ -130,7 +126,7 @@ def prefix_beam_search(log_probs, vocab, beam_width=16, bonus=no_lm, blank=0, to
 
 
 # ===========================================================================
-# Piece 4: the LM term, alpha and beta.
+# The LM term: alpha and beta.
 # ===========================================================================
 
 def make_bonus(lm, alpha, beta):
@@ -144,29 +140,3 @@ def make_bonus(lm, alpha, beta):
         return alpha * lm(tuple(words[:-1]), words[-1]) + beta
     return bonus
 
-
-# ---------------------------------------------------------------------------
-# Hints. Read only if stuck.
-#
-# beam_step:
-#   - Two loops: for prefix, (p_b, p_nb) in beams.items(): / for c in symbols:
-#   - ch = " " if vocab[c] == SEP else vocab[c]   (what c appends to the text)
-#   - Four cases, check them in this order:
-#       1. c is blank, or ch is a space that would make an empty word
-#          -> the prefix stays, ends in blank:   _add(new, prefix, 0, ...)
-#       2. ch == the prefix's last character (prefix.endswith(ch))
-#          -> two _add calls: one stays (merge), one grows (only via p_b)
-#       3. ch is a space (a word is finished): prefix + " ", + bonus(prefix.split())
-#       4. any other character: prefix + ch
-#   - "probability of the prefix" = np.logaddexp(p_b, p_nb).
-#   - Check against test_step_second_frame_is_the_alpha_table by hand: it's
-#     the 2-frame "a" example from step 4.
-#
-# prune:
-#   - sorted(beams.items(), key=..., reverse=True)[:beam_width], back to a dict.
-#
-# prefix_beam_search:
-#   - Loop body: one line, beams = prune(beam_step(...), beam_width).
-#   - End: a dict text -> score, np.logaddexp when a text is already there;
-#     prefix.split() gives the words; then sort by score, highest first.
-# ---------------------------------------------------------------------------

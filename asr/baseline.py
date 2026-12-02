@@ -1,15 +1,14 @@
-"""Step 3 baseline: a pretrained CTC model + YOUR greedy decoder + YOUR WER.
+"""Baseline: a CTC model + greedy decoding + WER.
 
-Plumbing, but read the loop: audio -> model -> logits (T, V) -> log_softmax ->
-your greedy_decode -> normalise -> your corpus_wer. That's the whole recogniser
-without a language model. The model (wav2vec2-base fine-tuned on 960 h of
-LibriSpeech by Facebook) is someone else's: this step checks *your* decoder and
-WER on a model with a known result before you train your own in step 4.
+audio -> model -> logits (T, V) -> log_softmax -> greedy_decode -> normalise ->
+corpus_wer: the whole recogniser without a language model. The default model
+(wav2vec2-base fine-tuned on 960 h of LibriSpeech by Facebook) checks the decoder
+and WER against a known result; pass a model dir to evaluate the fine-tuned model.
 
 Run on Colab:  python -m asr.baseline          (all of dev-clean, a few minutes on a T4)
                python -m asr.baseline 100      (first 100 utterances, quick check)
                python -m asr.baseline 0 /content/drive/MyDrive/ee554-asr/w2v2-base-10h/final
-                                               (YOUR step-4 model; 0 = all utterances)
+                                               (the fine-tuned model; 0 = all utterances)
 """
 import json
 import sys
@@ -27,7 +26,7 @@ MODEL = "facebook/wav2vec2-base-960h"
 
 
 def load_vocab(model_name):
-    """id -> symbol list: your vocab.json for your own model, the tokenizer's for a hub model."""
+    """id -> symbol list: vocab.json for a model trained here, the tokenizer's for a hub model."""
     if Path(model_name).is_dir():
         return json.loads((Path(model_name) / "vocab.json").read_text())
     tok = Wav2Vec2CTCTokenizer.from_pretrained(model_name)
@@ -40,7 +39,7 @@ def main(limit=None, model_name=MODEL, split="dev-clean", cache=data.CACHE, data
     fe = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
     model = Wav2Vec2ForCTC.from_pretrained(model_name).to(device).eval()
     vocab = load_vocab(model_name)
-    blank = model.config.pad_token_id  # HF calls the CTC blank "<pad>"; yours is "<blank>", id 0
+    blank = model.config.pad_token_id  # HF calls the CTC blank "<pad>"; asr.text calls it "<blank>", id 0
     print(f"model vocab ({len(vocab)}), blank={blank}:", " ".join(vocab))
 
     refs, hyps, start = [], [], time.time()

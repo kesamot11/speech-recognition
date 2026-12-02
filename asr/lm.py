@@ -1,6 +1,5 @@
-"""Step 5: a word n-gram language model (LM) with KenLM.
+"""A word n-gram language model (LM) with KenLM.
 
-Plumbing, except perplexity() at the bottom (YOU). Read this, it's the lecture part:
 - The acoustic model gives P(audio | text) frame by frame and knows nothing about
   words: it writes "gospal" and "appossal" because they sound right. An LM gives
   P(text): how likely this word sequence is in English, regardless of the audio.
@@ -14,11 +13,11 @@ Plumbing, except perplexity() at the bottom (YOU). Read this, it's the lecture p
   (4-gram -> 3-gram -> ... -> unigram). A word never seen at all (OOV, like
   "gospal") gets the tiny <unk> probability.
 - Perplexity = how surprised the LM is by a text (lower = better), see perplexity().
-- The LM text is normalised with YOUR text.normalize, the same as the transcripts,
-  so the LM's words are exactly the words your decoder can spell.
+- The LM text is normalised with text.normalize, the same as the transcripts,
+  so the LM's words are exactly the words the decoder can spell.
 - KenLM stores log10 probabilities. The ARPA file is the readable text format
   (one line per n-gram: log10 prob, n-gram, log10 backoff weight); the .binary is
-  the same model in a fast-loading form, used by the decoders in step 6.
+  the same model in a fast-loading form, used by the decoder (asr/beam.py).
 
 Run on Colab:  python -m asr.lm 4      (or 3: order of the n-gram model)
 The binary lands on Drive (OUT/4gram.binary); the corpus and the ARPA stay on /content.
@@ -38,7 +37,7 @@ KENLM_BIN = Path("/content/kenlm/build/bin")  # lmplz + build_binary, built by t
 WORK_DIR = Path("/content/lm")                # big, rebuildable files: off Drive
 OUT = Path("/content/drive/MyDrive/ee554-asr/lm")
 
-EXAMPLES = [  # your step-4 model's errors on dev-clean, and the right words
+EXAMPLES = [  # the fine-tuned model's errors on dev-clean, and the right words
     "we are glad to welcome his gospel",
     "we are glad to welcome his gospal",
     "mister quilter is the apostle of the middle classes",
@@ -89,10 +88,7 @@ def report(model_path, dev_root):
     scores = [s for r in refs for s in lm.full_scores(r)]  # (log10 p, n-gram length used, is OOV) per word + </s>
     print(f"\n{lm.order}-gram on dev-clean: {len(scores):,} tokens, "
           f"OOV {sum(oov for _, _, oov in scores) / len(scores):.2%}")
-    try:
-        print(f"perplexity: {perplexity([p for p, _, _ in scores]):.1f}")
-    except NotImplementedError:
-        print("perplexity: TODO in asr/lm.py")
+    print(f"perplexity: {perplexity([p for p, _, _ in scores]):.1f}")
 
     print("\nlog10 P(sentence), higher = more likely English:")
     for s in EXAMPLES:
@@ -106,7 +102,7 @@ def report(model_path, dev_root):
 
 
 def scorer(model_path):
-    """The LM as the function step 6's beam search wants: lm(history, word) -> ln P(word | history).
+    """The LM as the function the beam search (asr/beam.py) wants: lm(history, word) -> ln P(word | history).
 
     history: tuple of the previous words of the sentence, word: a word or "</s>".
     Natural log (KenLM gives log10, x ln 10), so alpha means the same as in pyctcdecode.
@@ -140,7 +136,7 @@ def main(order=4, every=EVERY, work=WORK_DIR, out=OUT):
 
 
 # ===========================================================================
-# Step 5 (YOU): perplexity.
+# Perplexity.
 #
 # - An LM assigns each word of a text a probability P(w_i | history). The
 #   per-word average of -log P says how surprised the LM is on average.
@@ -148,8 +144,6 @@ def main(order=4, every=EVERY, work=WORK_DIR, out=OUT):
 #   Equivalently: 1 / geometric mean of the word probabilities.
 # - Meaning: "the LM is as unsure as if it had to pick uniformly among PPL
 #   words at every step". An LM that gives every word P = 1/1000 has PPL 1000.
-#
-# Run the tests:  pytest tests/test_lm.py -v
 # ===========================================================================
 
 

@@ -1,6 +1,5 @@
-"""Step 2 (YOU): word error rate via edit distance.
+"""Word error rate via edit distance.
 
-THE IDEA
 - WER = (S + D + I) / N: the fewest word substitutions, deletions and insertions
   that turn the reference (what was said, N words) into the hypothesis (what the
   recogniser output), divided by N. It can exceed 100% (lots of insertions).
@@ -18,9 +17,6 @@ THE IDEA
   S/D/I split is not. That's why we fix a tie-breaking order (see align()).
 - Corpus WER = total errors / total reference words, NOT the mean of the
   per-utterance WERs (short utterances would count as much as long ones).
-
-Run the tests:  pytest tests/test_wer.py -v
-Hints: at the bottom of this file. Read them only if you are stuck.
 """
 
 
@@ -148,25 +144,3 @@ def format_alignment(ops):
         rows[2].append(("" if op == "C" else op).ljust(w))
     return "\n".join(p + " ".join(row).rstrip() for p, row in zip(["REF: ", "HYP: ", "     "], rows))
 
-
-# ---------------------------------------------------------------------------
-# HINTS (only if stuck)
-#
-# edit_table:
-#   - Fill row 0 and column 0 first: turning i words into 0 words takes
-#     i deletions; turning 0 words into j words takes j insertions.
-#   - Then fill row by row, i from 1 to n, j from 1 to m. The cell is the min
-#     over the three neighbours, each plus its cost. The diagonal costs
-#     0 if ref[i-1] == hyp[j-1] else 1 (table index i means "i words",
-#     so the i-th word is ref[i-1]).
-#   - Try it by hand first on ["a","b"] vs ["a","c","b"] and compare with the
-#     docstring: this exact table is a classic exam question.
-#
-# align:
-#   - i, j = n, m; while i > 0 or j > 0: pick the op with the rules above,
-#     append it, move to that neighbour. Then reverse the list.
-#
-# wer / corpus_wer:
-#   - str.split() gives the words. Count ops with a Counter or a loop.
-#   - corpus_wer can call wer() and add up the counts.
-# ---------------------------------------------------------------------------

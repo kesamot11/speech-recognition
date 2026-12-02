@@ -1,17 +1,16 @@
-"""Step 6: greedy vs YOUR prefix beam search (without / with the LM) vs pyctcdecode.
+"""Greedy vs prefix beam search (without / with the LM) vs pyctcdecode, on dev-clean.
 
-Plumbing. Read this:
 - The acoustic model runs once over dev-clean and its log posteriors (T, V) per
-  utterance are saved on Drive (next to your model). Every decoder then gets the
+  utterance are saved on Drive (next to the model). Every decoder then gets the
   *same* log posteriors, so WER differences come from the decoder alone. Decoding
-  needs no GPU, and step 7's alpha/beta/beam sweeps reuse the file.
+  needs no GPU, and asr/experiments.py reuses the file.
 - Decoders, from dumb to smart:
-    greedy                 best path, collapse (step 3)
+    greedy                 best path, collapse
     beam search, no LM     sums over paths per prefix; usually ~ the same as greedy,
                            since the fine-tuned model's posteriors are very peaky
     beam search + LM       + alpha * ln P_LM(word | history) + beta per word
     pyctcdecode + LM       the reference implementation of the same algorithm
-- yours vs pyctcdecode: same alpha, beta, beam width, token_min_logp, same KenLM.
+- asr.beam vs pyctcdecode: same alpha, beta, beam width, token_min_logp, same KenLM.
   Expect close WERs and mostly identical outputs, not 100%: pyctcdecode also drops
   beams more than 10 nats behind the best one (beam_prune_logp) and handles the
   word boundary slightly differently.
@@ -36,11 +35,11 @@ from asr.lm import OUT as LM_DIR, scorer
 from asr.wer import align, corpus_wer, format_alignment
 
 MODEL_DIR = Path("/content/drive/MyDrive/ee554-asr/w2v2-base-10h/final")
-BEAM, ALPHA, BETA, ORDER = 16, 0.5, 1.5, 4  # alpha, beta: pyctcdecode's defaults; step 7 tunes them
+BEAM, ALPHA, BETA, ORDER = 16, 0.5, 1.5, 4  # alpha, beta: pyctcdecode's defaults; tuned in asr/experiments.py
 
 
 def acoustic_model(model_dir=MODEL_DIR):
-    """Your fine-tuned model as a function: 16 kHz audio (numpy) -> (T, V) log posteriors."""
+    """The fine-tuned model as a function: 16 kHz audio (numpy) -> (T, V) log posteriors."""
     import torch
     from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
 
@@ -95,17 +94,17 @@ def main(limit=200, beam=BEAM, alpha=ALPHA, beta=BETA, order=ORDER, model_dir=MO
 
     greedy = run("greedy", lambda lp: greedy_decode(lp, vocab), lps, refs)
     run("beam search, no LM", lambda lp: prefix_beam_search(lp, vocab, beam)[0][0], lps, refs)
-    yours = run("beam search + LM (yours)", lambda lp: prefix_beam_search(lp, vocab, beam, bonus)[0][0], lps, refs)
+    mine = run("beam search + LM", lambda lp: prefix_beam_search(lp, vocab, beam, bonus)[0][0], lps, refs)
 
     from pyctcdecode import build_ctcdecoder
     labels = ["" if i == 0 else " " if s == text.SEP else s for i, s in enumerate(vocab)]
     ref_dec = build_ctcdecoder(labels, str(lm_path), alpha=alpha, beta=beta)
     theirs = run("pyctcdecode + LM", lambda lp: ref_dec.decode(lp, beam_width=beam, token_min_logp=TOKEN_MIN_LOGP),
                  lps, refs)
-    print(f"\nyours == pyctcdecode on {sum(a == b for a, b in zip(yours, theirs))}/{len(refs)} utterances")
+    print(f"\nasr.beam == pyctcdecode on {sum(a == b for a, b in zip(mine, theirs))}/{len(refs)} utterances")
 
-    fixed = [(r, g, y) for r, g, y in zip(refs, greedy, yours) if g != r and y == r]
-    broke = sum(g == r and y != r for r, g, y in zip(refs, greedy, yours))
+    fixed = [(r, g, y) for r, g, y in zip(refs, greedy, mine) if g != r and y == r]
+    broke = sum(g == r and y != r for r, g, y in zip(refs, greedy, mine))
     print(f"the LM fixed {len(fixed)} utterances greedy got wrong, and broke {broke} it got right")
     for r, g, y in sorted(fixed, key=lambda f: len(f[0]))[:3]:  # shortest, so they fit on screen
         print("\ngreedy vs reference:\n" + format_alignment(align(r.split(), g.split())))

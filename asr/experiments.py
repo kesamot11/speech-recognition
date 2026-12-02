@@ -1,17 +1,16 @@
-"""Step 7: experiments. Plumbing: you run them, and explaining the results is the exam part.
+"""Experiments: alpha x beta sweep, beam width, the final dev/test table, own recordings.
 
-Read this:
 - Tune on dev, report on test. alpha, beta and the beam width are hyperparameters:
   we pick them on dev-clean, then run test-clean ONCE with the winners. Picking them
-  on test would make the test WER too optimistic: you'd have fitted the test set.
+  on test would make the test WER too optimistic: it would fit the test set.
 - The sweeps use the first N_DEV dev-clean utterances, so each takes ~5-10 min on a
-  CPU runtime. They reuse the saved log posteriors from step 6 (no GPU needed).
-- What to look at:
-    sweep  alpha x beta. alpha = LM weight, beta = word insertion bonus. Look at how
-           D and I move with beta: too small -> deletions, too big -> insertions.
-    beam   beam width 1 ... 64: WER vs time. Where does a wider beam stop paying off?
+  CPU runtime. They reuse the log posteriors saved by asr/decode.py (no GPU needed).
+- The experiments:
+    sweep  alpha x beta. alpha = LM weight, beta = word insertion bonus. beta trades
+           deletions (too small) for insertions (too big).
+    beam   beam width 1 ... 64: WER vs decoding time.
     test   the final table, dev and test: greedy / beam / beam + 3-gram / beam + 4-gram.
-    mine   your own recordings: quiet, noisy, accented. How far is that from LibriSpeech?
+    mine   own recordings (spontaneous, accented, phone microphone) vs LibriSpeech.
 
 Run on Colab:
   python -m asr.experiments sweep                  (~10 min)
@@ -148,7 +147,7 @@ def read_any(path):
 
 
 def mine(alpha, beta, folder=MINE, model_dir=MODEL_DIR, lm_dir=LM_DIR):
-    """Your recordings: every audio file in `folder`; name.txt next to name.m4a = its reference."""
+    """Own recordings: every audio file in `folder`; name.txt next to name.m4a = its reference."""
     files = sorted(f for f in folder.iterdir() if f.suffix != ".txt" and not f.name.startswith("."))
     model = acoustic_model(model_dir)
     vocab = json.loads((model_dir / "vocab.json").read_text())

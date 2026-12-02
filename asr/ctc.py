@@ -1,6 +1,6 @@
-"""Step 3 (YOU): greedy CTC decoding.
+"""CTC: greedy decoding, training targets and lengths, the forward algorithm (= the CTC loss).
 
-THE IDEA
+Greedy decoding:
 - The acoustic model gives, for every 20 ms frame t, a posterior P(symbol | frame t)
   over the V output symbols, blank included: a (T, V) matrix. We get log
   posteriors (log_softmax of the logits).
@@ -18,12 +18,9 @@ THE IDEA
 - But it is an approximation: the most probable *path* is not always the most
   probable *label sequence*, because a labelling's probability is the sum over
   all of its paths (see test_greedy_is_best_path_not_best_labelling). Prefix
-  beam search (step 6) sums over paths properly and adds the language model.
+  beam search (asr/beam.py) sums over paths properly and adds the language model.
 - argmax of logits = argmax of posteriors = argmax of log posteriors (softmax
   and log are monotonic), so greedy decoding doesn't care which one you pass.
-
-Run the tests:  pytest tests/test_ctc.py -v
-Hints: at the bottom of this file. Read them only if you are stuck.
 """
 import numpy as np
 
@@ -59,7 +56,7 @@ def collapse(ids, blank=0):
 def greedy_decode(log_probs, vocab, blank=0):
     """(T, V) log posteriors -> text: best path, collapse, ids -> characters.
 
-    `vocab` is the id -> symbol list (yours from step 1, or a pretrained model's).
+    `vocab` is the id -> symbol list (asr.text.build_vocab's, or a pretrained model's).
     Words are separated by single spaces, no leading/trailing space.
     """
     path = best_path(log_probs)
@@ -68,7 +65,7 @@ def greedy_decode(log_probs, vocab, blank=0):
 
 
 # ===========================================================================
-# Step 4 (YOU), part A: CTC targets and lengths. Training uses these three.
+# CTC targets and lengths, used by training (asr/train.py).
 #
 # - The CNN at the bottom of wav2vec2 turns raw samples into frames: 7 conv
 #   layers, each giving L_out = floor((L_in - kernel) / stride) + 1. The loss
@@ -82,8 +79,6 @@ def greedy_decode(log_probs, vocab, blank=0):
 #   rectangle with -100 (the PyTorch/HF "ignore" convention) and the real
 #   lengths are passed separately; -100 is not a valid id, so a bug that reads
 #   padding as a label crashes loudly instead of training on garbage.
-#
-# Run the tests:  pytest tests/test_ctc_targets.py -v
 # ===========================================================================
 
 CONV_KERNELS = (10, 3, 3, 3, 3, 2, 2)  # wav2vec2 feature encoder
@@ -134,7 +129,7 @@ def pad_labels(seqs, pad=-100):
 
 
 # ===========================================================================
-# Step 4 (YOU), part B: the CTC forward algorithm = the CTC loss.
+# The CTC forward algorithm = the CTC loss.
 #
 # - CTC training maximises P(labels | audio) = the SUM over all paths that
 #   collapse to the labels of the product of the per-frame posteriors.
@@ -157,8 +152,6 @@ def pad_labels(seqs, pad=-100):
 #   So work with log probabilities: products become sums, and a sum of
 #   probabilities becomes np.logaddexp (log(e^a + e^b), computed safely).
 #   log(0) = -np.inf stands for "impossible".
-#
-# Run the tests:  pytest tests/test_ctc_forward.py -v
 # ===========================================================================
 
 
@@ -187,50 +180,3 @@ def ctc_forward(log_probs, labels, blank=0):
     if S == 1: return -alpha[T-1, 0]
     return -np.logaddexp(alpha[T-1, S-1], alpha[T-1, S-2])
 
-
-# ---------------------------------------------------------------------------
-# HINTS (only if stuck)
-#
-# best_path:
-#   - np.argmax(a, axis=1) gives the argmax of each row; .tolist() makes it a
-#     plain Python list.
-#
-# collapse:
-#   - Walk through ids remembering the previous id. Keep an id only if it is
-#     different from the previous one (that's the merge) AND it is not blank.
-#   - The "previous" must be updated on every frame, blanks included.
-#
-# greedy_decode:
-#   - Chain the three: best_path -> collapse -> decode (from asr.text).
-#   - A path can start or end with "|" (silence at the edges), which decode
-#     turns into a leading/trailing space: you've already done the fix for
-#     that in normalize().
-#
-# num_frames:
-#   - Start with L = num_samples, apply the formula once per (kernel, stride)
-#     pair (zip(CONV_KERNELS, CONV_STRIDES)). `//` is floor division.
-#   - Very short inputs can go negative on the way: clamp the result with max(0, ...).
-#   - Check by hand: 400 samples (25 ms, the receptive field) -> 1 frame.
-#
-# min_frames:
-#   - len(labels) + how many k have labels[k] == labels[k-1].
-#
-# pad_labels:
-#   - np.full((B, longest), pad, dtype=np.int64), then copy each sequence into
-#     the start of its row: out[k, :len(s)] = s.
-#   - max() of an empty list fails: use max(lengths, default=0).
-#
-# ctc_forward:
-#   - z = [blank]; for each label append it and then a blank.
-#   - alpha = np.full((T, S), -np.inf). Set alpha[0][0] and alpha[0][1]
-#     (if S > 1) from log_probs[0].
-#   - for t in 1..T-1, for s in 0..S-1:
-#       a = alpha[t-1][s]
-#       if s >= 1: a = np.logaddexp(a, alpha[t-1][s-1])
-#       if <skip allowed>: a = np.logaddexp(a, alpha[t-1][s-2])
-#       alpha[t][s] = a + log_probs[t][z[s]]      (log of a product = sum)
-#   - Result: -np.logaddexp(alpha[T-1][S-1], alpha[T-1][S-2]); careful when
-#     S == 1 (no labels: only the all-blank path).
-#   - Before coding, do the 2-frame example from test_ctc_forward.py on paper:
-#     T=2, labels=[a], P(blank)=0.6 in both frames -> P = 0.64.
-# ---------------------------------------------------------------------------

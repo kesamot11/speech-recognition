@@ -1,6 +1,6 @@
-"""Corpus download + reading. Plumbing: skim it, nothing to implement.
+"""Corpus download + reading.
 
-Read this: an ASR corpus is just a list of (audio file, transcript) pairs.
+An ASR corpus is just a list of (audio file, transcript) pairs.
 LibriSpeech layout (Libri-light's 10 h split uses the same one):
     <speaker>/<chapter>/<speaker>-<chapter>-<utt>.flac      16 kHz mono audio
     <speaker>/<chapter>/<speaker>-<chapter>.trans.txt       "<utt-id> TRANSCRIPT IN CAPS" per line
@@ -73,14 +73,10 @@ def main(cache=CACHE, data=DATA):
     ex = corpora["dev-clean"][0]
     print("example:", ex["id"], "|", ex["text"])
 
-    try:  # your step-1 code, once the TODOs in asr/text.py are done
-        train = [text.normalize(it["text"]) for it in corpora["train-10h"]]
-        vocab = text.build_vocab(train)
-        print(f"vocab ({len(vocab)}):", " ".join(vocab))
-        print("normalised:", text.normalize(ex["text"]))
-        print("encoded   :", text.encode(text.normalize(ex["text"]), vocab)[:20], "...")
-    except NotImplementedError:
-        print("asr/text.py TODOs not done yet: skipping vocab")
+    vocab = text.build_vocab([text.normalize(it["text"]) for it in corpora["train-10h"]])
+    print(f"vocab ({len(vocab)}):", " ".join(vocab))
+    print("normalised:", text.normalize(ex["text"]))
+    print("encoded   :", text.encode(text.normalize(ex["text"]), vocab)[:20], "...")
 
 
 if __name__ == "__main__":

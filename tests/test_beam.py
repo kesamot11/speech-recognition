@@ -8,7 +8,7 @@ from asr.ctc import ctc_forward
 from asr.text import build_vocab
 
 NEG = -np.inf
-AB = ["<blank>", "a"]                       # the step-4 example: just blank and "a"
+AB = ["<blank>", "a"]                       # the 2-frame example: just blank and "a"
 SEPV = ["<blank>", "a", "b", "|"]           # with the word separator
 
 
@@ -20,7 +20,7 @@ def ln(*p):
 def approx_beams(got, want):
     """Compare {prefix: (p_b, p_nb)} dicts as probabilities (exp), -inf = 0.
 
-    Prefixes with probability 0 (both -inf) don't matter: keeping them or not is up to you.
+    Prefixes with probability 0 (both -inf) don't matter: they are ignored.
     """
     got = {k: v for k, v in got.items() if max(v) > NEG}
     assert set(got) == set(want), f"prefixes {sorted(got)} != {sorted(want)}"
@@ -28,7 +28,7 @@ def approx_beams(got, want):
         assert np.exp(got[k]) == pytest.approx(np.exp(want[k]), abs=1e-9), f"prefix {k!r}"
 
 
-# ---- piece 1: beam_step ------------------------------------------------------
+# ---- beam_step ---------------------------------------------------------------
 
 def test_step_first_frame():
     # P(_) = 0.6, P(a) = 0.4: "" ends in blank, "a" ends in "a"
@@ -37,7 +37,7 @@ def test_step_first_frame():
 
 
 def test_step_second_frame_is_the_alpha_table():
-    # Same numbers as step 4's alpha table at t = 1: 0.36, 0.40, 0.24.
+    # Same numbers as ctc_forward's alpha table at t = 1: 0.36, 0.40, 0.24.
     # "a" ends in a:      aa (merged) 0.16 + _a 0.24 = 0.40  -> p_nb
     # "a" ends in blank:  a_ 0.24                            -> p_b
     beams = {"": (ln(0.6)[0], NEG), "a": (NEG, ln(0.4)[0])}
@@ -90,7 +90,7 @@ def test_step_symbols_limits_the_loop():
     approx_beams(got, {"a": (NEG, ln(0.4)[0])})
 
 
-# ---- piece 2: prune ----------------------------------------------------------
+# ---- prune -------------------------------------------------------------------
 
 def test_prune_keeps_best_total():
     beams = {"x": tuple(ln(0.1, 0.1)), "y": (NEG, ln(0.3)[0]), "z": tuple(ln(0.25, 0.0))}
@@ -99,10 +99,10 @@ def test_prune_keeps_best_total():
     assert set(prune(beams, 10)) == {"x", "y", "z"}
 
 
-# ---- piece 3: prefix_beam_search ---------------------------------------------
+# ---- prefix_beam_search ------------------------------------------------------
 
 def test_search_beats_greedy():
-    # Greedy gives "" (best path __ = 0.36), but P("a") = 0.64 (step 3's last test)
+    # Greedy gives "" (best path __ = 0.36), but P("a") = 0.64 (test_ctc.py's last test)
     nbest = prefix_beam_search(ln([0.6, 0.4], [0.6, 0.4]), AB, beam_width=4)
     assert nbest[0][0] == "a"
     assert nbest[0][1] == pytest.approx(np.log(0.64))
@@ -118,7 +118,7 @@ def random_log_probs(T, V, seed):
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_search_equals_ctc_forward(seed):
     # Wide enough beam = nothing pruned: every score is the exact P(text) = sum
-    # over all its paths, which is what your ctc_forward computes (as -log).
+    # over all its paths, which is what ctc_forward computes (as -log).
     vocab = ["<blank>", "a", "b"]
     lp = random_log_probs(5, 3, seed)
     nbest = prefix_beam_search(lp, vocab, beam_width=1000, token_min_logp=-np.inf)
@@ -147,7 +147,7 @@ def test_search_hello_there():
     assert nbest[0][0] == "hello there"
 
 
-# ---- piece 4: the LM: alpha and beta -----------------------------------------
+# ---- the LM: alpha and beta --------------------------------------------------
 
 CAT = build_vocab(["cat cot"])  # ['<blank>', 'a', 'c', 'o', 't', '|']
 

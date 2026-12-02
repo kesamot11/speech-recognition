@@ -1,4 +1,4 @@
-"""Step 0 smoke test: versions, device, one wav2vec2-CTC forward pass.
+"""Smoke test: versions, device, one wav2vec2-CTC forward pass.
 
 Run:  python -m asr.smoke
 """
@@ -9,7 +9,7 @@ import torch
 import transformers
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
-MODEL = "facebook/wav2vec2-base-960h"  # already CTC fine-tuned; we reuse it in step 3
+MODEL = "facebook/wav2vec2-base-960h"  # already CTC fine-tuned; also the baseline model
 SR = 16_000
 
 

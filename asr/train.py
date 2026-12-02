@@ -1,13 +1,12 @@
-"""Step 4: fine-tune wav2vec2-base with CTC on the 10 h set.
+"""Fine-tune wav2vec2-base with CTC on the 10 h set.
 
-Plumbing, but read these parts, they're the lecture concepts:
 - BASE is SSL-pretrained only: it learned speech representations from 960 h of
   audio with NO transcripts. We put a new, randomly initialised linear layer on
-  top (768 -> len(vocab) = your 29 symbols) and train everything except the
+  top (768 -> len(vocab) = 29 symbols) and train everything except the
   CNN feature encoder with CTC on 10 h of transcribed speech.
-- collate(): YOUR pad_labels and num_frames build the CTC targets and lengths.
+- collate(): pad_labels and num_frames (asr.ctc) build the CTC targets and lengths.
 - CTCTrainer.compute_loss(): logits -> log_softmax -> torch's ctc_loss. That's
-  the loss your ctc_forward computes for one utterance.
+  the loss asr.ctc.ctc_forward computes for one utterance.
 - ShowProgress: every EVAL_EVERY steps, the best path of one dev utterance before
   and after collapsing, plus greedy WER on DEV_UTTS dev utterances. Expect a
   phase where the model outputs only blanks (the loss sits around 3) before
@@ -33,7 +32,7 @@ from asr.wer import corpus_wer
 
 BASE = "facebook/wav2vec2-base"
 OUT = Path("/content/drive/MyDrive/ee554-asr/w2v2-base-10h")
-# Knobs (calibrated for a free T4; ~1 h for 4000 steps, see README in step 8):
+# Knobs (calibrated for a free T4; ~1 h for 4000 steps, see README):
 MAX_STEPS = 4000
 BATCH = 8          # lower to 4 if CUDA runs out of memory
 LR = 1e-4
@@ -110,7 +109,7 @@ def main(out=OUT, max_steps=MAX_STEPS, batch=BATCH, dev_utts=DEV_UTTS, cache=dat
 
     vocab = text.build_vocab([text.normalize(it["text"]) for it in train_items])
     keep = []
-    for it in train_items:  # YOUR num_frames / min_frames decide what CTC can learn from
+    for it in train_items:  # too few frames for the labels = infinite CTC loss: drop
         samples = sf.info(it["path"]).frames
         labels = text.encode(text.normalize(it["text"]), vocab)
         if samples <= MAX_SECONDS * data.SR and num_frames(samples) >= min_frames(labels):

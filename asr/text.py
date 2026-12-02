@@ -1,8 +1,7 @@
 
 
-"""Step 1 (YOU): text normalisation + the CTC output vocabulary.
+"""Text normalisation + the CTC output vocabulary.
 
-THE IDEA
 - The acoustic model outputs, for every 20 ms frame, a posterior over a fixed set
   of output symbols. Here those symbols are characters. Row i of the output layer
   means symbol vocab[i], so the vocabulary is a list and the index *is* the id.
@@ -11,14 +10,11 @@ THE IDEA
   ("ll" in "hello" must be l, blank, l). By convention it is id 0, which is also
   torch's ctc_loss default. The blank is never part of a transcript, only of the
   per-frame outputs.
-- The space becomes a visible word-separator symbol "|". In step 6 the beam
-  search applies the word-level LM score exactly when "|" is emitted.
-- Normalisation maps every transcript (training labels, references, your own
+- The space becomes a visible word-separator symbol "|". The beam search
+  (asr/beam.py) applies the word-level LM score exactly when "|" is emitted.
+- Normalisation maps every transcript (training labels, references, own
   recordings, LM text) to the same small alphabet, so WER counts real
   recognition errors, not "Light." vs "light".
-
-Run the tests:  pytest tests/test_text.py -v
-Hints: at the bottom of this file. Read them only if you are stuck.
 """
 import unicodedata
 import re
@@ -98,7 +94,7 @@ def decode(ids, vocab):
     """Inverse of encode: ids -> text, SEP back to space.
 
     No CTC collapsing here: merging repeats and dropping blanks is the greedy
-    decoder's job (step 3).
+    decoder's job (asr.ctc).
 
     >>> decode([1, 3, 2], ['<blank>', 'a', 'b', '|'])
     'a b'
