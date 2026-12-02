@@ -14,6 +14,6 @@ characters, my own decoders (greedy, prefix beam search + n-gram LM), my own WER
 | 4 | Fine-tune `wav2vec2-base` with CTC; log loss; print per-frame argmax before/after collapse | CTC labels/lengths; CTC forward algorithm (α-recursion) vs `torch` ctc_loss | done: 11.56% WER dev-clean (greedy, 4000 steps, 38 min on T4) |
 | 5 | Train a 3/4-gram KenLM on LibriSpeech LM text | perplexity | done: PPL dev-clean 3-gram ~225, 4-gram ~211, OOV 0.31% |
 | 6 | CTC prefix beam search + LM (alpha, beta), check against pyctcdecode | all | done: dev-clean greedy 11.56%, beam 11.44%, beam+4-gram 8.19% (pyctcdecode 7.76%), beam 16, alpha 0.5, beta 1.5 |
-| 7 | Experiments: greedy vs beam vs beam+LM; sweep alpha, beta, beam width; own recordings | | |
+| 7 | Experiments: greedy vs beam vs beam+LM; sweep alpha, beta, beam width; own recordings | | done: alpha 0.75, beta 3, beam 16 (tuned on dev); test-clean greedy 11.62% -> beam+4-gram 8.04% (3-gram 8.05%); own recording 84% -> 63% |
 | 8 | README: results + what each knob does (exam revision) | | |
-| 9 | Demo + CV polish: Gradio app on HF Spaces, CI tests badge, model on HF Hub | | |
+| 9 | Demo + CV polish: Gradio app on HF Spaces, CI tests badge, model on HF Hub. Demo acoustic model: `facebook/hubert-large-ls960-ft` (best CTC on my own voice: 37% greedy, 32% with my beam + 4-gram; my 10 h model 84%/63%) + my decoder + my LM | | |
