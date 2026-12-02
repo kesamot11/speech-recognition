@@ -142,7 +142,7 @@ def test_search_best_first_and_no_duplicates():
 
 
 def test_search_hello_there():
-    from tests.test_ctc import VOCAB, frames
+    from test_ctc import VOCAB, frames  # pytest puts tests/ on sys.path (no __init__.py there)
     nbest = prefix_beam_search(frames("__|hh_e_ll_lo||_tt_hhe_r_e|_"), VOCAB, beam_width=8)
     assert nbest[0][0] == "hello there"
 
