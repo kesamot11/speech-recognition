@@ -105,6 +105,33 @@ def report(model_path, dev_root):
         print()
 
 
+def scorer(model_path):
+    """The LM as the function step 6's beam search wants: lm(history, word) -> ln P(word | history).
+
+    history: tuple of the previous words of the sentence, word: a word or "</s>".
+    Natural log (KenLM gives log10, x ln 10), so alpha means the same as in pyctcdecode.
+    Only the last order-1 words matter, so the history is cut to them: cache hits.
+    """
+    import functools
+    import math
+
+    import kenlm
+
+    model = kenlm.Model(str(model_path))
+    n = model.order - 1
+
+    @functools.lru_cache(maxsize=1_000_000)
+    def score(history, word):
+        state, out = kenlm.State(), kenlm.State()
+        model.BeginSentenceWrite(state)  # <s>: drops out of a full history by itself
+        for w in history:
+            model.BaseScore(state, w, out)
+            state, out = out, state
+        return model.BaseScore(state, word, out) * math.log(10)
+
+    return lambda history, word: score(history[-n:], word)
+
+
 def main(order=4, every=EVERY, work=WORK_DIR, out=OUT):
     binary = out / f"{order}gram.binary"
     if not binary.exists():

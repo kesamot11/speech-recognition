@@ -11,8 +11,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import soundfile as sf
-
 SR = 16_000
 SPLITS = {
     # Libri-light "10 h" labelled set: the exact split the wav2vec 2.0 paper fine-tunes on.
@@ -54,12 +52,16 @@ def read_corpus(root):
 
 def load_audio(path):
     """Waveform as float32 numpy array in [-1, 1]."""
+    import soundfile as sf  # here, not at the top: the laptop test venv has no soundfile
+
     audio, sr = sf.read(path, dtype="float32")
     assert sr == SR, f"{path}: {sr} Hz, expected {SR}"
     return audio
 
 
 def main(cache=CACHE, data=DATA):
+    import soundfile as sf
+
     from asr import text
 
     corpora = {name: read_corpus(download(name, cache, data)) for name in SPLITS}
