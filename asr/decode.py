@@ -39,28 +39,39 @@ MODEL_DIR = Path("/content/drive/MyDrive/ee554-asr/w2v2-base-10h/final")
 BEAM, ALPHA, BETA, ORDER = 16, 0.5, 1.5, 4  # alpha, beta: pyctcdecode's defaults; step 7 tunes them
 
 
-def dump(path, model_dir=MODEL_DIR, split="dev-clean"):
-    """Run the acoustic model over `split`, save every utterance's (T, V) log posteriors."""
+def acoustic_model(model_dir=MODEL_DIR):
+    """Your fine-tuned model as a function: 16 kHz audio (numpy) -> (T, V) log posteriors."""
     import torch
     from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
 
-    items = data.read_corpus(data.download(split))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     fe = Wav2Vec2FeatureExtractor.from_pretrained(model_dir)
     model = Wav2Vec2ForCTC.from_pretrained(model_dir).to(device).eval()
-    lps, start = [], time.time()
-    for k, it in enumerate(items):
-        x = fe(data.load_audio(it["path"]), sampling_rate=data.SR, return_tensors="pt").input_values
+
+    def log_posteriors(audio):
+        x = fe(audio, sampling_rate=data.SR, return_tensors="pt").input_values
         with torch.inference_mode():
-            lps.append(model(x.to(device)).logits[0].float().log_softmax(-1).cpu().numpy())
-        if (k + 1) % 500 == 0:
-            print(f"{k + 1}/{len(items)} utterances, {time.time() - start:.0f} s")
-    np.savez(path, lp=np.concatenate(lps), lens=[len(lp) for lp in lps],
-             refs=[text.normalize(it["text"]) for it in items])
-    print("saved", path)
+            return model(x.to(device)).logits[0].float().log_softmax(-1).cpu().numpy()
+
+    return log_posteriors
 
 
-def load(path):
+def posteriors(split="dev-clean", model_dir=MODEL_DIR):
+    """(list of (T, V) log posteriors, list of normalised references) for a split.
+
+    The first call runs the model over the split and saves them on Drive; later calls load them.
+    """
+    path = model_dir.parent / f"logprobs-{split}.npz"
+    if not path.exists():
+        items = data.read_corpus(data.download(split))
+        model, lps, start = acoustic_model(model_dir), [], time.time()
+        for k, it in enumerate(items):
+            lps.append(model(data.load_audio(it["path"])))
+            if (k + 1) % 500 == 0:
+                print(f"{k + 1}/{len(items)} utterances, {time.time() - start:.0f} s")
+        np.savez(path, lp=np.concatenate(lps), lens=[len(lp) for lp in lps],
+                 refs=[text.normalize(it["text"]) for it in items])
+        print("saved", path)
     f = np.load(path)
     return np.split(f["lp"], np.cumsum(f["lens"])[:-1]), [str(r) for r in f["refs"]]
 
@@ -75,10 +86,7 @@ def run(name, decode, lps, refs):
 
 
 def main(limit=200, beam=BEAM, alpha=ALPHA, beta=BETA, order=ORDER, model_dir=MODEL_DIR, lm_dir=LM_DIR):
-    path = model_dir.parent / "logprobs-dev-clean.npz"
-    if not path.exists():
-        dump(path, model_dir)
-    lps, refs = load(path)
+    lps, refs = posteriors("dev-clean", model_dir)
     lps, refs = lps[:limit or None], refs[:limit or None]
     vocab = json.loads((model_dir / "vocab.json").read_text())
     lm_path = lm_dir / f"{order}gram.binary"
