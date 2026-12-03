@@ -1,5 +1,7 @@
 # English ASR from the decoder up: wav2vec 2.0 + CTC + my own beam search and n-gram LM
 
+[![tests](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml/badge.svg)](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml)
+
 A learning project for EPFL EE-554 (Automatic Speech Processing). The acoustic model is
 a pretrained self-supervised model fine-tuned with CTC. **The algorithms around it I wrote
 myself**: text normalisation, WER, greedy CTC decoding, the CTC forward algorithm, perplexity,

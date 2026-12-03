@@ -59,6 +59,15 @@ def load_audio(path):
     return audio
 
 
+def load_any(path):
+    """Any audio file (m4a, mp3, webm, wav, ...) -> 16 kHz mono float32, via ffmpeg."""
+    import numpy as np
+
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
+
 def main(cache=CACHE, data=DATA):
     import soundfile as sf
 

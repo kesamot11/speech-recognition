@@ -20,7 +20,6 @@ Run on Colab:
 Plots land in Drive: ee554-asr/results/.
 """
 import json
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -139,13 +138,6 @@ def test(alpha, beta, model_dir=MODEL_DIR, lm_dir=LM_DIR):
         print(f"| {name} | " + " | ".join(f"{100 * results[s][name]['wer']:.2f}" for s in splits) + " |")
 
 
-def read_any(path):
-    """Any audio file (m4a, mp3, wav, ...) -> 16 kHz mono float32, via ffmpeg."""
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(data.SR),
-                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.float32)
-
-
 def mine(alpha, beta, folder=MINE, model_dir=MODEL_DIR, lm_dir=LM_DIR):
     """Own recordings: every audio file in `folder`; name.txt next to name.m4a = its reference."""
     files = sorted(f for f in folder.iterdir() if f.suffix != ".txt" and not f.name.startswith("."))
@@ -154,7 +146,7 @@ def mine(alpha, beta, folder=MINE, model_dir=MODEL_DIR, lm_dir=LM_DIR):
     with_lm = beam_lm(vocab, scorer(lm_dir / "4gram.binary"), alpha, beta)
     refs, greedy, beam = [], [], []
     for f in files:
-        audio = read_any(f)
+        audio = data.load_any(f)
         lp = model(audio)
         g, b = greedy_decode(lp, vocab), with_lm(lp)
         print(f"\n{f.name} ({len(audio) / data.SR:.1f} s)\n  greedy:    {g}\n  beam + LM: {b}")
