@@ -17,3 +17,4 @@ characters, my own decoders (greedy, prefix beam search + n-gram LM), my own WER
 | 7 | Experiments: greedy vs beam vs beam+LM; sweep alpha, beta, beam width; own recordings | | done: alpha 0.75, beta 3, beam 16 (tuned on dev); test-clean greedy 11.62% -> beam+4-gram 8.04% (3-gram 8.05%); own recording 84% -> 63% |
 | 8 | README: results + what each knob does (exam revision) | | done: README.md + docs/ plots |
 | 9 | Demo + CV polish: Gradio app on Modal (HF Spaces now need PRO for Gradio), CI tests badge, model on HF Hub. Demo acoustic model: `facebook/hubert-large-ls960-ft` (best CTC on my own voice: 37% greedy, 32% with my beam + 4-gram; my 10 h model 84%/63%) + my decoder + my LM | done | live: https://kesamot11--ee554-asr-demo-web.modal.run |
+| 10 | My model on real speech: fine-tune `wav2vec2-large-robust` on LibriSpeech 10 h + ~20 h AMI meetings; compare with the 10 h model on LibriSpeech, AMI and my own recordings | record 5-10 test sentences | in progress |

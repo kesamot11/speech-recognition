@@ -9,7 +9,7 @@
     sweep  alpha x beta. alpha = LM weight, beta = word insertion bonus. beta trades
            deletions (too small) for insertions (too big).
     beam   beam width 1 ... 64: WER vs decoding time.
-    test   the final table, dev and test: greedy / beam / beam + 3-gram / beam + 4-gram.
+    test   the final table, LibriSpeech and AMI meetings, dev and test: greedy / beam / + 3-gram / + 4-gram.
     mine   own recordings (spontaneous, accented, phone microphone) vs LibriSpeech.
 
 Run on Colab:
@@ -18,6 +18,7 @@ Run on Colab:
   python -m asr.experiments test  ALPHA BETA       (~15 min; first time also runs the model on test-clean: GPU)
   python -m asr.experiments mine  ALPHA BETA       (audio files in Drive: ee554-asr/my-recordings)
 Plots land in Drive: ee554-asr/results/.
+Another model: ASR_MODEL=/content/drive/MyDrive/ee554-asr/w2v2-robust-ami/final python -m asr.experiments ...
 """
 import json
 import sys
@@ -124,7 +125,7 @@ def test(alpha, beta, model_dir=MODEL_DIR, lm_dir=LM_DIR):
         "beam + 3-gram": beam_lm(vocab, scorer(lm_dir / "3gram.binary"), alpha, beta),
         "beam + 4-gram": beam_lm(vocab, scorer(lm_dir / "4gram.binary"), alpha, beta),
     }
-    splits = ["dev-clean", "test-clean"]
+    splits = ["dev-clean", "test-clean", "ami-dev", "ami-test"]
     results = {s: {} for s in splits}
     for s in splits:
         lps, refs = posteriors(s, model_dir)

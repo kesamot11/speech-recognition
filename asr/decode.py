@@ -22,6 +22,7 @@ Run on Colab:
 The first run computes the log posteriors (GPU: ~2 min, CPU: much slower), later runs load them.
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -34,7 +35,8 @@ from asr.ctc import greedy_decode
 from asr.lm import OUT as LM_DIR, scorer
 from asr.wer import align, corpus_wer, format_alignment
 
-MODEL_DIR = Path("/content/drive/MyDrive/ee554-asr/w2v2-base-10h/final")
+# ASR_MODEL=<dir> python -m asr.experiments ...  evaluates another model, e.g. .../w2v2-robust-ami/final
+MODEL_DIR = Path(os.environ.get("ASR_MODEL", "/content/drive/MyDrive/ee554-asr/w2v2-base-10h/final"))
 BEAM, ALPHA, BETA, ORDER = 16, 0.5, 1.5, 4  # alpha, beta: pyctcdecode's defaults; tuned in asr/experiments.py
 
 

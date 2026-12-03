@@ -5,6 +5,11 @@ LibriSpeech layout (Libri-light's 10 h split uses the same one):
     <speaker>/<chapter>/<speaker>-<chapter>-<utt>.flac      16 kHz mono audio
     <speaker>/<chapter>/<speaker>-<chapter>.trans.txt       "<utt-id> TRANSCRIPT IN CAPS" per line
 
+AMI (step 10): real meetings, spontaneous speech ("um", "uh", false starts), many non-native
+speakers, headset microphones. Hugging Face has it as parquet shards (~2 h each: audio bytes +
+transcript per segment); download() writes the chosen shards in the same layout as LibriSpeech
+(<id>.flac + one .trans.txt), so the rest of the code reads both the same way.
+
 Run on Colab:  python -m asr.data      (downloads, extracts, prints corpus stats)
 """
 import subprocess
@@ -19,6 +24,13 @@ SPLITS = {
     "dev-clean": "https://www.openslr.org/resources/12/dev-clean.tar.gz",
     "test-clean": "https://www.openslr.org/resources/12/test-clean.tar.gz",
 }
+AMI = "edinburghcstr/ami"
+AMI_SHARDS = {  # individual headset mic; every 4th of 42 train shards (~22 h, more speakers than 11 in a row)
+    "ami-train": [f"ihm/train-{k:05d}-of-00042.parquet" for k in range(0, 42, 4)],
+    "ami-dev": ["ihm/validation-00000-of-00005.parquet"],  # ~1.9 h, 14 speakers
+    "ami-test": ["ihm/test-00000-of-00004.parquet"],
+}
+AMI_MIN_SECONDS = 1.0  # a third of AMI segments are shorter: mostly a lone "yeah" / "um"
 CACHE = Path("/content/drive/MyDrive/ee554-asr/downloads")  # archives: survive runtime resets
 DATA = Path("/content/data")  # extracted files: local disk (Drive is slow for many small files)
 
@@ -28,6 +40,8 @@ def download(name, cache=CACHE, data=DATA):
     archive, out = cache / f"{name}.tgz", data / name
     if (out / ".done").exists():
         return out
+    if name in AMI_SHARDS:
+        return ami(name, out, cache)
     cache.mkdir(parents=True, exist_ok=True)
     if not archive.exists():
         part = archive.with_suffix(".part")  # a disconnect mid-download leaves only the .part
@@ -37,6 +51,32 @@ def download(name, cache=CACHE, data=DATA):
         out.mkdir(parents=True, exist_ok=True)
         subprocess.run(["tar", "xzf", str(archive), "-C", str(out)], check=True)
         (out / ".done").touch()
+    return out
+
+
+def ami(name, out, cache=CACHE):
+    """AMI parquet shards (cached on Drive) -> out/<id>.flac + out/<name>.trans.txt."""
+    import io
+
+    import pyarrow.parquet as pq
+    import soundfile as sf
+    from huggingface_hub import hf_hub_download
+
+    out.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for shard in AMI_SHARDS[name]:
+        print("AMI", shard, flush=True)
+        path = hf_hub_download(AMI, shard, repo_type="dataset", cache_dir=cache / "ami")
+        for batch in pq.ParquetFile(path).iter_batches(batch_size=256):
+            for row in batch.to_pylist():
+                if row["end_time"] - row["begin_time"] < AMI_MIN_SECONDS:
+                    continue
+                audio, sr = sf.read(io.BytesIO(row["audio"]["bytes"]), dtype="float32")
+                assert sr == SR, f"{row['audio_id']}: {sr} Hz"
+                sf.write(out / f"{row['audio_id']}.flac", audio, sr)
+                lines.append(f"{row['audio_id']} {row['text']}")
+    (out / f"{name}.trans.txt").write_text("\n".join(lines) + "\n")
+    (out / ".done").touch()
     return out
 
 
