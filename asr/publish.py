@@ -1,22 +1,17 @@
-"""Publish to the Hugging Face Hub: the fine-tuned model + the LMs, and the Gradio demo Space.
+"""Publish to the Hugging Face Hub: the fine-tuned model + the LMs (the demo, demo/, downloads them from there).
 
 Log in first, with a *write* token (Colab):
     from huggingface_hub import notebook_login; notebook_login()
 Then:
   python -m asr.publish model USER/ee554-wav2vec2-base-10h
       model + vocab.json + lm/3gram.binary + lm/4gram.binary + a model card
-  python -m asr.publish space USER/ee554-asr-demo USER/ee554-wav2vec2-base-10h
-      the demo: space/ + the asr/ package; the Space reads the model repo for my model and the LM
 """
 import sys
-from pathlib import Path
 
 from huggingface_hub import HfApi
 
 from asr.decode import MODEL_DIR
 from asr.lm import OUT as LM_DIR
-
-ROOT = Path(__file__).resolve().parent.parent
 
 CARD = """---
 language: en
@@ -78,15 +73,5 @@ def model(repo, model_dir=MODEL_DIR, lm_dir=LM_DIR):
     print(f"https://huggingface.co/{repo}")
 
 
-def space(repo, model_repo):
-    api = HfApi()
-    api.create_repo(repo, repo_type="space", space_sdk="gradio", exist_ok=True)
-    api.add_space_variable(repo, "MY_REPO", model_repo)
-    api.upload_folder(repo_id=repo, repo_type="space", folder_path=ROOT / "space")
-    api.upload_folder(repo_id=repo, repo_type="space", folder_path=ROOT / "asr", path_in_repo="asr",
-                      allow_patterns=["*.py"])
-    print(f"https://huggingface.co/spaces/{repo}  (building takes ~5-10 min; see its Logs tab)")
-
-
 if __name__ == "__main__":
-    {"model": model, "space": space}[sys.argv[1]](*sys.argv[2:])
+    model(*sys.argv[2:])

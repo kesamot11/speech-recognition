@@ -2,3 +2,4 @@
 torch==2.8.0
 transformers==4.57.6
 https://github.com/kpu/kenlm/archive/4cb443e60b7bf2c0ddf3c745378f76cb59e254e5.zip
+gradio==6.17.3

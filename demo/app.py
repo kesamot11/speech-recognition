@@ -1,8 +1,8 @@
 """Gradio demo: a CTC acoustic model + my prefix beam search + my KenLM n-gram LM.
 
-Deployed to a Hugging Face Space by `python -m asr.publish space ...`, which uploads
-this folder plus the asr/ package. MY_REPO (a Space variable) is the Hub repo with my
-fine-tuned model and the LMs; locally it can be a directory with the same layout.
+Deployed on Modal by modal_app.py. MY_REPO (env) is the Hub repo with my fine-tuned model
+and the LMs; locally it can be a directory with the same layout.
+Locally, from the repo root:  MY_REPO=USER/ee554-wav2vec2-base-10h PYTHONPATH=. python demo/app.py
 """
 import functools
 import json
