@@ -16,9 +16,9 @@ Run on Colab:
   python -m asr.experiments sweep                  (~10 min)
   python -m asr.experiments beam  ALPHA BETA       (~5 min)
   python -m asr.experiments test  ALPHA BETA       (~15 min; first time also runs the model on test-clean: GPU)
-  python -m asr.experiments mine  ALPHA BETA       (audio files in Drive: ee554-asr/my-recordings)
-Plots land in Drive: ee554-asr/results/.
-Another model: ASR_MODEL=/content/drive/MyDrive/ee554-asr/w2v2-robust-ami/final python -m asr.experiments ...
+  python -m asr.experiments mine  ALPHA BETA       (audio files in Drive: speech-recognition/my-recordings)
+Plots land in Drive: speech-recognition/results/.
+Another model: ASR_MODEL=/content/drive/MyDrive/speech-recognition/w2v2-robust-ami/final python -m asr.experiments ...
 """
 import json
 import sys
@@ -38,8 +38,8 @@ N_DEV = 500
 ALPHAS = [0.0, 0.25, 0.5, 0.75, 1.0, 1.5]
 BETAS = [0.0, 1.0, 2.0, 3.0, 4.0]
 WIDTHS = [1, 2, 4, 8, 16, 32, 64]
-RESULTS = Path("/content/drive/MyDrive/ee554-asr/results")
-MINE = Path("/content/drive/MyDrive/ee554-asr/my-recordings")
+RESULTS = Path("/content/drive/MyDrive/speech-recognition/results")
+MINE = Path("/content/drive/MyDrive/speech-recognition/my-recordings")
 
 
 def evaluate(decode, lps, refs):

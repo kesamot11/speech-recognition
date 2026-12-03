@@ -7,7 +7,7 @@ and WER against a known result; pass a model dir to evaluate the fine-tuned mode
 
 Run on Colab:  python -m asr.baseline          (all of dev-clean, a few minutes on a T4)
                python -m asr.baseline 100      (first 100 utterances, quick check)
-               python -m asr.baseline 0 /content/drive/MyDrive/ee554-asr/w2v2-base-10h/final
+               python -m asr.baseline 0 /content/drive/MyDrive/speech-recognition/w2v2-base-10h/final
                                                (the fine-tuned model; 0 = all utterances)
 """
 import json

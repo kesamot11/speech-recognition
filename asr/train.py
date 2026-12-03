@@ -42,7 +42,7 @@ from asr import data, text
 from asr.ctc import best_path, greedy_decode, min_frames, num_frames, pad_labels
 from asr.wer import corpus_wer
 
-DRIVE = Path("/content/drive/MyDrive/ee554-asr")
+DRIVE = Path("/content/drive/MyDrive/speech-recognition")
 RUNS = {  # name: (pretrained model, training sets, output dir)
     "base-10h": ("facebook/wav2vec2-base", ["train-10h"], DRIVE / "w2v2-base-10h"),
     "robust-ami": ("facebook/wav2vec2-large-robust", ["train-10h", "ami-train"], DRIVE / "w2v2-robust-ami"),

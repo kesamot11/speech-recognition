@@ -36,7 +36,7 @@ from asr.lm import OUT as LM_DIR, scorer
 from asr.wer import align, corpus_wer, format_alignment
 
 # ASR_MODEL=<dir> python -m asr.experiments ...  evaluates another model, e.g. .../w2v2-robust-ami/final
-MODEL_DIR = Path(os.environ.get("ASR_MODEL", "/content/drive/MyDrive/ee554-asr/w2v2-base-10h/final"))
+MODEL_DIR = Path(os.environ.get("ASR_MODEL", "/content/drive/MyDrive/speech-recognition/w2v2-base-10h/final"))
 BEAM, ALPHA, BETA, ORDER = 16, 0.5, 1.5, 4  # alpha, beta: pyctcdecode's defaults; tuned in asr/experiments.py
 
 

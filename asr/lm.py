@@ -35,7 +35,7 @@ LM_TEXT = "https://www.openslr.org/resources/11/librispeech-lm-norm.txt.gz"
 EVERY = 10   # keep every 10th sentence (~4 M of 40 M): smaller = better LM but slower and bigger
 KENLM_BIN = Path("/content/kenlm/build/bin")  # lmplz + build_binary, built by the notebook cell
 WORK_DIR = Path("/content/lm")                # big, rebuildable files: off Drive
-OUT = Path("/content/drive/MyDrive/ee554-asr/lm")
+OUT = Path("/content/drive/MyDrive/speech-recognition/lm")
 
 EXAMPLES = [  # the fine-tuned model's errors on dev-clean, and the right words
     "we are glad to welcome his gospel",

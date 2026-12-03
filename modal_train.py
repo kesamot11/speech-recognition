@@ -9,10 +9,10 @@ From the repo root (log in once with `uvx --python 3.12 modal token new`):
 --detach: keeps training when the laptop sleeps. Running it again resumes from the last checkpoint.
 
 Evaluate the trained model (asr/experiments.py; the LMs go on the volume once, from the published repo):
-    uvx --from huggingface_hub hf download USER/ee554-wav2vec2-base-10h --include "lm/*" --local-dir hub
-    uvx --python 3.12 modal volume put ee554-asr hub/lm lm
+    uvx --from huggingface_hub hf download USER/wav2vec2-base-10h --include "lm/*" --local-dir hub
+    uvx --python 3.12 modal volume put speech-recognition hub/lm lm
     uvx --python 3.12 modal run modal_train.py::experiments --args "sweep"
-    uvx --python 3.12 modal run modal_train.py::experiments --args "test 0.5 2"
+    uvx --python 3.12 modal run modal_train.py::experiments --args "test 1.0 4"
 """
 import os
 import subprocess
@@ -21,7 +21,7 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).parent
-DRIVE = "/content/drive/MyDrive/ee554-asr"
+DRIVE = "/content/drive/MyDrive/speech-recognition"
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -32,8 +32,8 @@ image = (
     .env({"PYTHONUNBUFFERED": "1"})
     .add_local_dir(HERE / "asr", "/root/asr", ignore=["__pycache__"])
 )
-app = modal.App("ee554-asr-train", image=image)
-volume = modal.Volume.from_name("ee554-asr", create_if_missing=True)
+app = modal.App("asr-train", image=image)
+volume = modal.Volume.from_name("speech-recognition", create_if_missing=True)
 
 
 @app.function(gpu="A10", cpu=4, memory=16384, volumes={DRIVE: volume}, timeout=6 * 60 * 60)  # 6 h: caps the cost

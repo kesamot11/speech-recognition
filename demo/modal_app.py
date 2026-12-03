@@ -20,8 +20,8 @@ def download():
     from huggingface_hub import snapshot_download
 
     snapshot_download(HUBERT, ignore_patterns=["*.h5"])
-    snapshot_download(f"{HF_USER}/ee554-wav2vec2-robust-ami", ignore_patterns=["lm/4gram.binary"])
-    snapshot_download(f"{HF_USER}/ee554-wav2vec2-base-10h", ignore_patterns=["lm/*"])
+    snapshot_download(f"{HF_USER}/wav2vec2-robust-ami", ignore_patterns=["lm/4gram.binary"])
+    snapshot_download(f"{HF_USER}/wav2vec2-base-10h", ignore_patterns=["lm/*"])
 
 
 image = (
@@ -33,7 +33,7 @@ image = (
     .add_local_dir(HERE.parent / "asr", "/root/asr", ignore=["__pycache__"])
     .add_local_file(HERE / "app.py", "/root/app.py")
 )
-app = modal.App("ee554-asr-demo", image=image)
+app = modal.App("asr-demo", image=image)
 
 
 @app.function(cpu=2, memory=6144, max_containers=1, scaledown_window=5 * 60)

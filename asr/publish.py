@@ -4,8 +4,8 @@ Log in first, with a *write* token (Colab: `from huggingface_hub import notebook
 a laptop: `uvx --from huggingface_hub hf auth login`). Then:
   python -m asr.publish RUN USER/REPO [MODEL_DIR] [LM_DIR]
       model + vocab.json + lm/3gram.binary + lm/4gram.binary + a model card
-  python -m asr.publish base-10h USER/ee554-wav2vec2-base-10h          (Colab, step 9)
-  python -m asr.publish robust-ami USER/ee554-wav2vec2-robust-ami DIR LM_DIR   (step 10, model from Modal)
+  python -m asr.publish base-10h USER/wav2vec2-base-10h          (Colab, step 9)
+  python -m asr.publish robust-ami USER/wav2vec2-robust-ami DIR LM_DIR   (step 10, model from Modal)
 MODEL_DIR, LM_DIR default to the Drive paths. Only huggingface_hub is needed.
 """
 import sys
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from huggingface_hub import HfApi
 
-DRIVE = Path("/content/drive/MyDrive/ee554-asr")
+DRIVE = Path("/content/drive/MyDrive/speech-recognition")
 GITHUB = "https://github.com/kesamot11/speech-recognition"
 RUNS = {
     "base-10h": dict(
@@ -21,7 +21,7 @@ RUNS = {
         datasets="- librispeech_asr",
         title="wav2vec2-base fine-tuned with CTC on 10 h of LibriSpeech (Libri-light)",
         about="`facebook/wav2vec2-base` fine-tuned with CTC on characters on Libri-light's 10 h labelled set\n"
-              "(4000 steps, 38 min on a Colab T4), for EPFL EE-554.",
+              "(4000 steps, 38 min on a Colab T4).",
         results="| LibriSpeech test-clean, WER % | greedy | beam 16 + 4-gram LM (alpha 0.75, beta 3) |\n"
                 "|---|---|---|\n"
                 "| this model | 11.62 | 8.04 |",
@@ -32,7 +32,7 @@ RUNS = {
         title="wav2vec2-large-robust fine-tuned with CTC on LibriSpeech 10 h + AMI meetings",
         about="`facebook/wav2vec2-large-robust` fine-tuned with CTC on characters on Libri-light's 10 h labelled set\n"
               "plus ~20 h of AMI meetings (headset microphones, segments of 1 s or more), 12000 steps, batch 8,\n"
-              "1 h 50 min on a Modal A10, for EPFL EE-554. Made for spontaneous and accented speech, where the\n"
+              "1 h 50 min on a Modal A10. Made for spontaneous and accented speech, where the\n"
               "audiobook-only model breaks down.",
         results="| WER %, beam 16, alpha 1.0, beta 4 (tuned on dev-clean) | dev-clean | test-clean | AMI dev | AMI test |\n"
                 "|---|---|---|---|---|\n"

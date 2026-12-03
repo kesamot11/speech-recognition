@@ -22,14 +22,14 @@ from asr.lm import scorer
 
 HF_USER = os.environ["HF_USER"]
 MINE = {  # my models: the first one also holds the LMs
-    "My wav2vec2-large-robust (LibriSpeech 10 h + AMI meetings)": f"{HF_USER}/ee554-wav2vec2-robust-ami",
-    "My wav2vec2-base (LibriSpeech 10 h)": f"{HF_USER}/ee554-wav2vec2-base-10h",
+    "My wav2vec2-large-robust (LibriSpeech 10 h + AMI meetings)": f"{HF_USER}/wav2vec2-robust-ami",
+    "My wav2vec2-base (LibriSpeech 10 h)": f"{HF_USER}/wav2vec2-base-10h",
 }
 MODELS = {**MINE, "HuBERT-large (Facebook, LibriSpeech 960 h)": "facebook/hubert-large-ls960-ft"}
 MAX_SECONDS = 30
 
 INTRO = """# Speech recognition: CTC + my own beam search and n-gram LM
-Built for EPFL EE-554. The acoustic model turns every 20 ms of audio into letter probabilities (CTC).
+The acoustic model turns every 20 ms of audio into letter probabilities (CTC).
 **The decoders and the language model are mine**: greedy decoding, CTC prefix beam search, and shallow fusion
 with a KenLM 3-gram (`score = ln P_acoustic + alpha · ln P_LM + beta · #words`).
 [Code, results and experiments on GitHub](https://github.com/kesamot11/speech-recognition).
@@ -78,7 +78,7 @@ def transcribe(path, model_name, alpha, beta, width):
     return greedy, no_lm, nbest[0][0], [[t, round(float(s), 2)] for t, s in nbest[:5]], path
 
 
-with gr.Blocks(title="EE-554 ASR demo") as demo:
+with gr.Blocks(title="ASR demo") as demo:
     gr.Markdown(INTRO)
     with gr.Row():
         with gr.Column():

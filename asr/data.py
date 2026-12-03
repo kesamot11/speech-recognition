@@ -31,7 +31,7 @@ AMI_SHARDS = {  # individual headset mic; every 4th of 42 train shards (~22 h, m
     "ami-test": ["ihm/test-00000-of-00004.parquet"],
 }
 AMI_MIN_SECONDS = 1.0  # a third of AMI segments are shorter: mostly a lone "yeah" / "um"
-CACHE = Path("/content/drive/MyDrive/ee554-asr/downloads")  # archives: survive runtime resets
+CACHE = Path("/content/drive/MyDrive/speech-recognition/downloads")  # archives: survive runtime resets
 DATA = Path("/content/data")  # extracted files: local disk (Drive is slow for many small files)
 
 
