@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml/badge.svg)](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml)
 
-**[▶ Live demo](https://kesamot11--ee554-asr-demo-web.modal.run/)**: record yourself and compare greedy, beam search and beam + LM side by side (first load ~20 s while the server wakes up). Model and LMs: [Hugging Face](https://huggingface.co/kesamot11/ee554-wav2vec2-base-10h).
+**[▶ Live demo](https://kesamot11--ee554-asr-demo-web.modal.run/)**: record yourself and compare greedy, beam search and beam + LM side by side (first load ~20 s while the server wakes up). My models and LMs on Hugging Face: [large, LibriSpeech + meetings](https://huggingface.co/kesamot11/ee554-wav2vec2-robust-ami), [base, 10 h](https://huggingface.co/kesamot11/ee554-wav2vec2-base-10h).
 
 A learning project for EPFL EE-554 (Automatic Speech Processing). The acoustic model is
 a pretrained self-supervised model fine-tuned with CTC. **The algorithms around it I wrote
@@ -116,11 +116,34 @@ All CTC models below use my decoder and my 4-gram (alpha 0.75, beta 3). It is on
 | acoustic model | training speech | greedy | + my LM |
 |---|---|---|---|
 | mine, wav2vec2-base | 10 h audiobooks | 84 % | 63 % |
+| **mine, wav2vec2-large-robust** (below) | 10 h audiobooks + 20 h meetings | **21 %** | **21 %** |
 | wav2vec2-base-960h | 960 h audiobooks | 53 % | 68 % |
 | wav2vec2-large-xlsr-53-english | Common Voice EN | 53 % | 58 % |
 | wav2vec2-large-960h-lv60-self | 60 k h unlabelled + 960 h | 37 % | 47 % |
 | **hubert-large-ls960-ft** | 60 k h unlabelled + 960 h | 37 % | **32 %** |
 | whisper-small (not CTC, its own decoder) | 680 k h from the web | 5 % | |
+
+**My model for real speech.** My 10 h model only ever heard read audiobooks. To make it work on my voice I
+fine-tuned `wav2vec2-large-robust` (pretrained on audiobooks, telephone and noisy speech) on the same 10 h plus
+~20 h of the [AMI meeting corpus](https://huggingface.co/datasets/edinburghcstr/ami): spontaneous, often
+non-native English from headset microphones, segments of 1 s or more.
+- 12000 steps, batch 8, gradient checkpointing, fp16: 1 h 50 min on a Modal A10 (≈ $2.5)
+- after 4000 steps it was still at 30 % on dev-clean: a large model outputs only blanks for longer, and each
+  utterance had been seen 1.5 times (the 10 h model: 11 times). Continuing to 12000 steps brought it to 15 %.
+
+Beam 16, alpha 1.0, beta 4 (tuned on dev-clean), WER %:
+
+| decoder | dev-clean | test-clean | AMI dev | AMI test |
+|---|---|---|---|---|
+| greedy | 15.18 | 15.21 | 16.47 | 25.59 |
+| beam, no LM | 14.56 | 14.51 | 15.78 | 25.01 |
+| beam + 4-gram | 7.75 | **7.78** | **15.70** | 26.07 |
+
+- On my clip: 84 % → **21 %**. The 4 errors left: *yo → your*, *uh → um*, an extra *uh*, *lausanne → loan*.
+- With the LM it beats my 10 h model on test-clean too (7.78 vs 8.04), though only a third of its training audio is LibriSpeech.
+- The LM is trained on book text, so it does nothing on meetings (dev) and slightly hurts on AMI test: fillers,
+  restarts and *yeah yeah* are not in books. A domain mismatch in the LM, not only in the acoustic model.
+- AMI test is 9 points worse than dev: each is the first shard of its split, so a few meetings and speakers.
 
 ## What each knob does
 
@@ -147,7 +170,7 @@ Colab (free T4): open [notebooks/colab.ipynb](notebooks/colab.ipynb) and run the
 | LM | `python -m asr.lm 4` |
 | decoders | `python -m asr.decode 0` |
 | experiments | `python -m asr.experiments sweep \| beam \| test \| mine` |
-| model + LMs to the Hub | `python -m asr.publish model USER/ee554-wav2vec2-base-10h` |
-| demo on Modal | `MY_REPO=USER/ee554-wav2vec2-base-10h modal deploy demo/modal_app.py` |
+| model + LMs to the Hub | `python -m asr.publish base-10h USER/ee554-wav2vec2-base-10h` |
+| demo on Modal | `HF_USER=USER modal deploy demo/modal_app.py` |
 
 Checkpoints, LMs, log posteriors and plots are kept on Google Drive.

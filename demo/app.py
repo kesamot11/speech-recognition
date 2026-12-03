@@ -1,8 +1,8 @@
 """Gradio demo: a CTC acoustic model + my prefix beam search + my KenLM n-gram LM.
 
-Deployed on Modal by modal_app.py. MY_REPO (env) is the Hub repo with my fine-tuned model
-and the LMs; locally it can be a directory with the same layout.
-Locally, from the repo root:  MY_REPO=USER/ee554-wav2vec2-base-10h PYTHONPATH=. python demo/app.py
+Deployed on Modal by modal_app.py. HF_USER (env) owns the Hub repos with my fine-tuned models
+and the LMs; locally it can be a directory holding folders with the same layout.
+Locally, from the repo root:  HF_USER=USER PYTHONPATH=. python demo/app.py
 """
 import functools
 import json
@@ -20,10 +20,12 @@ from asr.beam import make_bonus, prefix_beam_search
 from asr.ctc import greedy_decode
 from asr.lm import scorer
 
-MY_REPO = os.environ.get("MY_REPO", "")
-MODELS = {"HuBERT-large (Facebook, fine-tuned on 960 h)": "facebook/hubert-large-ls960-ft"}
-if MY_REPO:
-    MODELS["My wav2vec2-base (fine-tuned on 10 h)"] = MY_REPO
+HF_USER = os.environ["HF_USER"]
+MINE = {  # my models: the first one also holds the LMs
+    "My wav2vec2-large-robust (LibriSpeech 10 h + AMI meetings)": f"{HF_USER}/ee554-wav2vec2-robust-ami",
+    "My wav2vec2-base (LibriSpeech 10 h)": f"{HF_USER}/ee554-wav2vec2-base-10h",
+}
+MODELS = {**MINE, "HuBERT-large (Facebook, LibriSpeech 960 h)": "facebook/hubert-large-ls960-ft"}
 MAX_SECONDS = 30
 
 INTRO = """# Speech recognition: CTC + my own beam search and n-gram LM
@@ -32,8 +34,8 @@ Built for EPFL EE-554. The acoustic model turns every 20 ms of audio into letter
 with a KenLM 3-gram (`score = ln P_acoustic + alpha · ln P_LM + beta · #words`).
 [Code, results and experiments on GitHub](https://github.com/kesamot11/speech-recognition).
 
-Both acoustic models were trained on **audiobooks**: expect clear, read English to work much better
-than spontaneous or accented speech.
+My large model also saw ~20 h of **AMI meeting recordings**, so it copes with spontaneous, accented speech;
+the other two only heard **audiobooks**: expect read English to work much better than casual speech.
 """
 
 
@@ -46,7 +48,7 @@ def fetch(repo, name):
 def acoustic(repo):
     fe = AutoFeatureExtractor.from_pretrained(repo)
     model = AutoModelForCTC.from_pretrained(repo).eval()
-    if repo == MY_REPO:  # my vocab.json: the id -> symbol list
+    if repo in MINE.values():  # my vocab.json: the id -> symbol list
         vocab = json.loads(Path(fetch(repo, "vocab.json")).read_text())
     else:  # Facebook's models spell in capitals; the LM is lowercase
         tok = AutoTokenizer.from_pretrained(repo)
@@ -56,7 +58,7 @@ def acoustic(repo):
 
 @functools.lru_cache(maxsize=None)
 def lm():
-    return scorer(fetch(MY_REPO, "lm/3gram.binary"))
+    return scorer(fetch(next(iter(MINE.values())), "lm/3gram.binary"))
 
 
 def transcribe(path, model_name, alpha, beta, width):
@@ -82,8 +84,8 @@ with gr.Blocks(title="EE-554 ASR demo") as demo:
         with gr.Column():
             audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label=f"English speech (max {MAX_SECONDS} s)")
             model = gr.Dropdown(list(MODELS), value=next(iter(MODELS)), label="Acoustic model")
-            alpha = gr.Slider(0, 2, 0.75, step=0.05, label="alpha: LM weight")
-            beta = gr.Slider(-2, 5, 3.0, step=0.25, label="beta: word insertion bonus")
+            alpha = gr.Slider(0, 2, 1.0, step=0.05, label="alpha: LM weight")
+            beta = gr.Slider(-2, 5, 4.0, step=0.25, label="beta: word insertion bonus")
             width = gr.Slider(1, 64, 16, step=1, label="beam width")
             button = gr.Button("Transcribe", variant="primary")
         with gr.Column():

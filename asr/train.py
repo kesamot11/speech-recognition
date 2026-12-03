@@ -20,8 +20,11 @@ wav2vec2-large-robust on 10 h + AMI meetings (step 10).
   pass) fits it on a T4, at ~1/3 more time.
 
 Run on Colab:  python -m asr.train             (base-10h)
-               python -m asr.train robust-ami  (step 10; ~2-3 h on a T4)
-Checkpoints go to Drive every 500 steps; re-running resumes from the last one.
+               python -m asr.train robust-ami  (step 10; 4000 steps = 36 min on an A10)
+               python -m asr.train robust-ami 12000   (more steps: resumes from the last checkpoint)
+Checkpoints go to Drive every 500 steps; re-running resumes from the last one. Raising the
+step count continues the linear learning-rate decay over the new total (from 4000 of 12000
+steps: back up to ~7e-5).
 The final model + vocab land in <run dir>/final, ready for `python -m asr.baseline 0 <run dir>/final`.
 """
 import json
@@ -163,4 +166,4 @@ def main(run="base-10h", max_steps=MAX_STEPS, batch=BATCH, dev_utts=DEV_UTTS, ca
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:2])
+    main(*sys.argv[1:2], *map(int, sys.argv[2:3]))
