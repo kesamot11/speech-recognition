@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml/badge.svg)](https://github.com/kesamot11/speech-recognition/actions/workflows/tests.yml)
 
+**[▶ Live demo](https://kesamot11--ee554-asr-demo-web.modal.run/)**: record yourself and compare greedy, beam search and beam + LM side by side (first load ~20 s while the server wakes up). Model and LMs: [Hugging Face](https://huggingface.co/kesamot11/ee554-wav2vec2-base-10h).
+
 A learning project for EPFL EE-554 (Automatic Speech Processing). The acoustic model is
 a pretrained self-supervised model fine-tuned with CTC. **The algorithms around it I wrote
 myself**: text normalisation, WER, greedy CTC decoding, the CTC forward algorithm, perplexity,
@@ -145,5 +147,7 @@ Colab (free T4): open [notebooks/colab.ipynb](notebooks/colab.ipynb) and run the
 | LM | `python -m asr.lm 4` |
 | decoders | `python -m asr.decode 0` |
 | experiments | `python -m asr.experiments sweep \| beam \| test \| mine` |
+| model + LMs to the Hub | `python -m asr.publish model USER/ee554-wav2vec2-base-10h` |
+| demo on Modal | `MY_REPO=USER/ee554-wav2vec2-base-10h modal deploy demo/modal_app.py` |
 
 Checkpoints, LMs, log posteriors and plots are kept on Google Drive.
