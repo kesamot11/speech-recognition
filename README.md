@@ -4,6 +4,8 @@
 
 **[▶ Live demo](https://kesamot11--asr-demo-web.modal.run/)**: record yourself and compare greedy, beam search and beam + LM side by side (first load ~20 s while the server wakes up). My models and LMs on Hugging Face: [large, LibriSpeech + meetings](https://huggingface.co/kesamot11/wav2vec2-robust-ami), [base, 10 h](https://huggingface.co/kesamot11/wav2vec2-base-10h).
 
+[![The demo: my Czech-accented "the weather in Lausanne was terrible this morning…"; the LM fixes wether, terible, instad](docs/demo.png)](https://kesamot11--asr-demo-web.modal.run/)
+
 The acoustic model is
 a pretrained self-supervised model fine-tuned with CTC. **The algorithms around it I wrote
 myself**: text normalisation, WER, greedy CTC decoding, the CTC forward algorithm, perplexity,
