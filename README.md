@@ -145,6 +145,20 @@ Beam 16, alpha 1.0, beta 4 (tuned on dev-clean), WER %:
   restarts and *yeah yeah* are not in books. A domain mismatch in the LM, not only in the acoustic model.
 - AMI test is 9 points worse than dev: each is the first shard of its split, so a few meetings and speakers.
 
+**10 more sentences of mine**, read from a script (casual wording, but read, not improvised): phone microphone,
+89 s, 183 words. Each model with its own alpha and beta (10 h: 0.75 / 3, large: 1.0 / 4):
+
+| WER % | spontaneous clip (19 words) | 10 read sentences: greedy | + 4-gram |
+|---|---|---|---|
+| mine, 10 h audiobooks | 84 / 63 | 24.6 | 21.3 |
+| mine, 10 h audiobooks + 20 h meetings | **21** / **21** | 26.8 | **18.0** |
+
+- On read speech the gap almost closes: it is what the 10 h model was trained on. The large model wins where speech
+  gets spontaneous.
+- The large model's greedy output misspells more (*studdy, mettro, ammasing*) and the LM fixes most of it
+  (26.8 → 18.0); the 10 h model gains little from the LM here (24.6 → 21.3).
+- What neither model gets: names and words not in English books (*EPFL, Lausanne, svíčková*), and *GPU*.
+
 ## What each knob does
 
 | knob | what it is | what I saw |
